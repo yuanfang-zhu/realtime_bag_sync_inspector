@@ -1,0 +1,315 @@
+from __future__ import annotations
+
+from bisect import bisect_left
+from dataclasses import asdict, dataclass
+from pathlib import Path
+from statistics import mean
+
+REFERENCE_TOPIC = "/cam_h/color/image_raw/compressed"
+EXCLUDED_TOPICS = {"/tf_static"}
+TRIM_START_FRAMES = 20
+SAMPLE_STRIDE = 3
+
+
+@dataclass
+class TopicResult:
+    topic: str
+    msg_type: str
+    message_count: int
+    max_delay_ms: float | None
+    mean_delay_ms: float | None
+    bad_samples: int
+    status: str
+
+
+@dataclass
+class BagResult:
+    bag_name: str
+    bag_path: str
+    reference_topic: str
+    reference_messages: int
+    reference_samples: int
+    threshold_ms: float
+    qualified: bool
+    status: str
+    topics: list[TopicResult]
+    error: str = ""
+
+    def to_dict(self) -> dict:
+        return asdict(self)
+
+
+def select_reference_samples(times_ns: list[int]) -> list[int]:
+    ordered = sorted(times_ns)
+    if len(ordered) <= TRIM_START_FRAMES:
+        return []
+    return ordered[TRIM_START_FRAMES::SAMPLE_STRIDE]
+
+
+def nearest_delay_ms(sorted_times_ns: list[int], target_ns: int) -> float:
+    idx = bisect_left(sorted_times_ns, target_ns)
+    candidates: list[int] = []
+    if idx < len(sorted_times_ns):
+        candidates.append(sorted_times_ns[idx])
+    if idx > 0:
+        candidates.append(sorted_times_ns[idx - 1])
+    if not candidates:
+        return float("inf")
+    return min(abs(value - target_ns) for value in candidates) / 1e6
+
+
+def header_stamp_ns(message: object) -> int | None:
+    """Return a ROS message/header.stamp in nanoseconds."""
+    header = getattr(message, "header", None)
+    stamp = getattr(header, "stamp", None) if header is not None else None
+    if stamp is None:
+        return None
+    sec = getattr(stamp, "sec", getattr(stamp, "secs", None))
+    nanosec = getattr(stamp, "nanosec", getattr(stamp, "nsecs", None))
+    if sec is None or nanosec is None:
+        return None
+    value = int(sec) * 1_000_000_000 + int(nanosec)
+    return value if value > 0 else None
+
+
+def extract_message_stamps_ns(message: object) -> tuple[list[int], int]:
+    """Extract alignment stamps from a message.
+
+    Ordinary messages use the top-level header.stamp (1 expected slot).
+    TFMessage uses each transform's own header.stamp (1 slot per transform).
+    Returns (valid_stamps_ns, expected_stamp_slots).
+    """
+    transforms = getattr(message, "transforms", None)
+    if transforms is not None:
+        stamps: list[int] = []
+        for transform in transforms:
+            stamp = header_stamp_ns(transform)
+            if stamp is not None:
+                stamps.append(stamp)
+        return stamps, len(transforms)
+
+    stamp = header_stamp_ns(message)
+    if stamp is not None:
+        return [stamp], 1
+    return [], 1
+
+
+def analyze_bag(
+    bag_path: str | Path,
+    threshold_ms: float,
+    reference_topic: str = REFERENCE_TOPIC,
+    selected_topics: list[str] | set[str] | None = None,
+) -> BagResult:
+    """Analyze topic alignment exclusively with each message's header.stamp.
+
+    For /tf (TFMessage), each transform contributes its own header.stamp.
+    """
+    from rosbags.highlevel import AnyReader
+
+    path = Path(bag_path).expanduser().resolve()
+    selected = None if selected_topics is None else set(selected_topics)
+    topic_times: dict[str, list[int]] = {}
+    topic_counts: dict[str, int] = {}
+    topic_expected_stamps: dict[str, int] = {}
+    topic_types: dict[str, str] = {}
+    deserialize_failures: dict[str, int] = {}
+
+    try:
+        with AnyReader([path]) as reader:
+            for connection in reader.connections:
+                topic_times.setdefault(connection.topic, [])
+                topic_counts.setdefault(connection.topic, 0)
+                topic_expected_stamps.setdefault(connection.topic, 0)
+                topic_types.setdefault(connection.topic, connection.msgtype)
+
+            for connection, _, rawdata in reader.messages():
+                topic = connection.topic
+                topic_counts[topic] = topic_counts.get(topic, 0) + 1
+                needs_stamp = (
+                    topic == reference_topic
+                    or (
+                        topic not in EXCLUDED_TOPICS
+                        and (selected is None or topic in selected)
+                    )
+                )
+                if not needs_stamp:
+                    continue
+                try:
+                    message = reader.deserialize(rawdata, connection.msgtype)
+                    stamps, expected = extract_message_stamps_ns(message)
+                    topic_expected_stamps[topic] = (
+                        topic_expected_stamps.get(topic, 0) + expected
+                    )
+                    topic_times[topic].extend(stamps)
+                except Exception:  # noqa: BLE001
+                    deserialize_failures[topic] = deserialize_failures.get(topic, 0) + 1
+
+        raw_reference = topic_times.get(reference_topic, [])
+        reference_total = topic_counts.get(reference_topic, 0)
+        if reference_total == 0:
+            return BagResult(
+                path.name,
+                str(path),
+                reference_topic,
+                0,
+                0,
+                threshold_ms,
+                False,
+                "缺少主时间轴 Topic",
+                [],
+                f"Missing: {reference_topic}",
+            )
+        if not raw_reference:
+            return BagResult(
+                path.name,
+                str(path),
+                reference_topic,
+                reference_total,
+                0,
+                threshold_ms,
+                False,
+                "主时间轴无有效 header.stamp",
+                [],
+                f"{reference_topic} 没有有效的顶层 header.stamp",
+            )
+
+        samples = select_reference_samples(raw_reference)
+        if not samples:
+            return BagResult(
+                path.name,
+                str(path),
+                reference_topic,
+                reference_total,
+                0,
+                threshold_ms,
+                False,
+                "主时间轴无可用采样点",
+                [],
+                f"开头删除 {TRIM_START_FRAMES} 帧后没有数据",
+            )
+
+        results: list[TopicResult] = []
+        all_ok = True
+        for topic in sorted(topic_counts):
+            total = topic_counts[topic]
+            times = sorted(topic_times.get(topic, []))
+            expected_stamps = topic_expected_stamps.get(topic, total)
+            if topic in EXCLUDED_TOPICS:
+                results.append(TopicResult(
+                    topic, topic_types.get(topic, ""), total,
+                    None, None, 0, "已忽略",
+                ))
+                continue
+            if topic == reference_topic:
+                complete = (
+                    len(times) == expected_stamps
+                    and not deserialize_failures.get(topic)
+                )
+                if not complete:
+                    all_ok = False
+                results.append(TopicResult(
+                    topic, topic_types.get(topic, ""), total,
+                    0.0, 0.0, 0,
+                    "主时间轴" if complete else "主时间轴Header不完整",
+                ))
+                continue
+            if selected is not None and topic not in selected:
+                results.append(TopicResult(
+                    topic, topic_types.get(topic, ""), total,
+                    None, None, 0, "未选择",
+                ))
+                continue
+            if total == 0:
+                all_ok = False
+                results.append(TopicResult(
+                    topic, topic_types.get(topic, ""), 0,
+                    None, None, len(samples), "无消息",
+                ))
+                continue
+            if not times:
+                all_ok = False
+                status = (
+                    "Header读取失败"
+                    if deserialize_failures.get(topic)
+                    else "无header.stamp"
+                )
+                results.append(TopicResult(
+                    topic, topic_types.get(topic, ""), total,
+                    None, None, len(samples), status,
+                ))
+                continue
+
+            delays = [nearest_delay_ms(times, sample) for sample in samples]
+            max_delay = max(delays)
+            bad = sum(delay > threshold_ms for delay in delays)
+            header_complete = (
+                len(times) == expected_stamps
+                and not deserialize_failures.get(topic)
+            )
+            ok = bad == 0 and header_complete
+            all_ok = all_ok and ok
+            results.append(TopicResult(
+                topic=topic,
+                msg_type=topic_types.get(topic, ""),
+                message_count=total,
+                max_delay_ms=round(max_delay, 3),
+                mean_delay_ms=round(mean(delays), 3),
+                bad_samples=bad,
+                status=(
+                    "合格" if ok
+                    else ("Header不完整" if bad == 0 else "超过阈值")
+                ),
+            ))
+
+        if selected is not None:
+            missing_topics = sorted(
+                selected - set(topic_counts) - EXCLUDED_TOPICS - {reference_topic}
+            )
+            for topic in missing_topics:
+                all_ok = False
+                results.append(TopicResult(
+                    topic, "", 0, None, None, len(samples), "缺少Topic",
+                ))
+
+        bad_statuses = {
+            "超过阈值",
+            "无消息",
+            "缺少Topic",
+            "无header.stamp",
+            "Header读取失败",
+            "Header不完整",
+            "主时间轴Header不完整",
+        }
+        results.sort(key=lambda item: (
+            0 if item.status in bad_statuses
+            else 1 if item.status == "合格"
+            else 2 if item.status == "主时间轴"
+            else 3 if item.status == "未选择"
+            else 4,
+            item.topic,
+        ))
+
+        return BagResult(
+            bag_name=path.name,
+            bag_path=str(path),
+            reference_topic=reference_topic,
+            reference_messages=reference_total,
+            reference_samples=len(samples),
+            threshold_ms=threshold_ms,
+            qualified=all_ok,
+            status="合格" if all_ok else "不合格",
+            topics=results,
+        )
+    except Exception as exc:  # noqa: BLE001
+        return BagResult(
+            path.name,
+            str(path),
+            reference_topic,
+            0,
+            0,
+            threshold_ms,
+            False,
+            "分析失败",
+            [],
+            str(exc),
+        )

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>实时 Bag 监控</title>
+  <style>
+    :root{--bg:#f5f7fb;--panel:#fff;--line:#d9e2ee;--text:#172033;--muted:#64748b;--blue:#1d64d8;--green:#15803d;--red:#dc2626}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--text);font-family:"Segoe UI","PingFang SC",sans-serif}
+    main{width:min(520px,calc(100vw - 32px));padding:28px;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 12px 30px rgba(20,35,60,.08)}
+    .count{display:flex;align-items:flex-end;justify-content:center;gap:12px;margin-bottom:26px}
+    .count b{font-size:5rem;line-height:.9;color:var(--green);font-variant-numeric:tabular-nums}
+    .count span{font-size:1.05rem;color:var(--muted);padding-bottom:8px}
+    .actions{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    button{height:54px;border-radius:8px;border:1px solid var(--line);font-size:1.05rem;font-weight:700;cursor:pointer}
+    button:disabled{opacity:.42;cursor:not-allowed}
+    #start{background:var(--blue);border-color:var(--blue);color:#fff}
+    #stop{background:#fff1f1;border-color:#f2b3b3;color:var(--red)}
+  </style>
+</head>
+<body>
+  <main>
+    <div class="count"><b id="passed">0</b><span>已合格</span></div>
+    <div class="actions">
+      <button id="start">开始监控</button>
+      <button id="stop" disabled>停止</button>
+    </div>
+  </main>
+  <script>
+    const $=id=>document.getElementById(id);
+    const FIXED_CONFIG={
+      local_dir:'/mnt/data/kuavo/kuavo_5w_sync_bags',
+      threshold_ms:40,
+      poll_seconds:3,
+      stable_seconds:10,
+      process_existing:false,
+      auto_save_qualified:true,
+      selected_topics:null
+    };
+    async function api(path,options={}){
+      const res=await fetch(path,options);
+      const data=await res.json();
+      if(!res.ok)throw Error(data.error||res.statusText);
+      return data;
+    }
+    async function refresh(){
+      try{
+        const data=await api('/api/status');
+        $('passed').textContent=data.summary?.passed??0;
+        $('start').disabled=!!(data.running||data.reanalyzing);
+        $('stop').disabled=!data.running;
+      }catch(err){
+        console.error(err);
+      }
+    }
+    async function start(){
+      try{
+        await api('/api/start',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(FIXED_CONFIG)});
+        refresh();
+      }catch(err){
+        alert(err.message);
+      }
+    }
+    async function stop(){
+      try{
+        await api('/api/stop',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+        refresh();
+      }catch(err){
+        alert(err.message);
+      }
+    }
+    $('start').onclick=start;
+    $('stop').onclick=stop;
+    setInterval(refresh,1000);
+    refresh();
+  </script>
+</body>
+</html>

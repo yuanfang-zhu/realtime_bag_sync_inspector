@@ -1,0 +1,76 @@
+{
+  "metadata": {
+    "generated_at": "2026-08-07T20:51:14+08:00",
+    "started_at": "2026-08-07T20:32:34+08:00",
+    "stopped_at": "2026-08-07T20:51:14+08:00",
+    "input_root": "/mnt/data/kuavo/kuavo_5w_sync_bags",
+    "output_base_root": "/mnt/data/kuavo/kuavo_5w_sync_bags_passed",
+    "output_root": "/mnt/data/kuavo/kuavo_5w_sync_bags_passed/20260807_203234",
+    "reference_topic": "/cam_h/color/image_raw/compressed",
+    "threshold_ms": 40.0,
+    "bad_sample_limit_exclusive": 5,
+    "target_topics": [
+      "/cam_h/color/camera_info",
+      "/cam_h/color/metadata",
+      "/cam_l/color/camera_info",
+      "/cam_l/color/image_raw/compressed",
+      "/cam_r/color/camera_info",
+      "/cam_r/color/image_raw/compressed",
+      "/dexhand/command",
+      "/dexhand/state",
+      "/dexhand/touch_state",
+      "/kuavo_arm_traj",
+      "/tf"
+    ],
+    "required_topics": [
+      "/cam_h/color/camera_info",
+      "/cam_h/color/metadata",
+      "/cam_l/color/camera_info",
+      "/cam_l/color/image_raw/compressed",
+      "/cam_r/color/camera_info",
+      "/cam_r/color/image_raw/compressed",
+      "/dexhand/command",
+      "/dexhand/state",
+      "/dexhand/touch_state",
+      "/kuavo_arm_traj",
+      "/tf"
+    ],
+    "excluded_topics": [
+      "/cam_h/depth/camera_info",
+      "/cam_h/depth/image_raw/compressedDepth",
+      "/cam_h/depth/metadata",
+      "/humanoid_wheel/eePoses",
+      "/joint_cmd",
+      "/manus/left/finger_curl",
+      "/manus/right/finger_curl",
+      "/sensors_data_raw",
+      "/tf_static"
+    ],
+    "auto_save_qualified": true,
+    "process_existing": false,
+    "poll_seconds": 3.0,
+    "stable_seconds": 10.0,
+    "report_version": "realtime-1.1"
+  },
+  "summary": {
+    "total_bags": 0,
+    "passed_bags": 0,
+    "failed_bags": 0,
+    "saved_bags": 0,
+    "pass_rate": 0.0,
+    "pass_rate_percent": 0.0,
+    "total_checked_topics": 0,
+    "failed_topic_occurrences": 0,
+    "total_time_bad_samples": 0
+  },
+  "issue_type_statistics": {
+    "missing_reference": 0,
+    "analysis_error": 0,
+    "missing_topic": 0,
+    "empty_topic": 0,
+    "unusable_topic": 0,
+    "delay_exceeded": 0
+  },
+  "failed_topic_statistics": {},
+  "bags": []
+}

@@ -3,9 +3,10 @@
 
 默认规则：
   - 主时间轴：/cam_h/color/image_raw/compressed
-  - 首尾各删 10 帧，再每 3 帧取 1 点（约 10Hz）
-  - 忽略 /tf_static
-  - 阈值 100ms；整 bag 所有参与判定 Topic 的坏点总和 <= 1 则保留
+  - 跳过主时间轴开头 2 秒，删除末尾 10 帧，再每 3 帧取 1 点
+  - 对齐用消息 header.stamp；/tf 使用完整左右臂 TF 链的中位数 stamp
+  - 忽略的 Topic 与 bag_time_alignment_inspector/check_bash.py 一致
+  - 阈值 40ms；所有参与判定 Topic 均存在、可用且 max_delay <= 40ms 才保留
 """
 
 from __future__ import annotations
@@ -18,13 +19,22 @@ import sys
 from pathlib import Path
 
 from analyzer import (
+    DEFAULT_THRESHOLD_MS,
     EXCLUDED_TOPICS,
     REFERENCE_TOPIC,
     analyze_bag,
+    default_check_topics_from_bag,
 )
 
 
-JUDGED_STATUSES = {"超过阈值", "合格", "无消息", "缺少Topic"}
+FAILED_TOPIC_STATUSES = {
+    "超过阈值",
+    "无消息",
+    "缺少Topic",
+    "Header不完整",
+    "TF链异常",
+}
+JUDGED_STATUSES = FAILED_TOPIC_STATUSES | {"合格"}
 
 
 def discover_bags(root: Path) -> list[Path]:
@@ -41,9 +51,8 @@ def total_bag_bad(result) -> int | None:
     return sum(t.bad_samples for t in judged)
 
 
-def is_keepable(result, max_bad: int) -> bool:
-    bad = total_bag_bad(result)
-    return bad is not None and bad <= max_bad
+def is_keepable(result, _max_bad: int = 0) -> bool:
+    return bool(result.qualified)
 
 
 def relative_dest(bag: Path, input_root: Path) -> Path:
@@ -55,7 +64,7 @@ def relative_dest(bag: Path, input_root: Path) -> Path:
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="按 cam_h 主时间轴对齐规则筛选 bag（阈值内坏点上限可配）",
+        description="按 bag_time_alignment_inspector 的 40ms 严格规则筛选 bag",
     )
     parser.add_argument(
         "--input", "-i",
@@ -72,20 +81,20 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--threshold-ms",
         type=float,
-        default=100.0,
-        help="时间差阈值（毫秒），默认 100",
+        default=DEFAULT_THRESHOLD_MS,
+        help=f"时间差阈值（毫秒），默认 {DEFAULT_THRESHOLD_MS:g}",
     )
     parser.add_argument(
         "--max-bad",
         type=int,
-        default=1,
-        help="整 bag 坏点总和上限，默认 1",
+        default=0,
+        help="兼容旧参数；当前严格筛选不允许坏点，保留条件以 qualified 为准",
     )
     parser.add_argument(
         "--topics",
         nargs="*",
         default=None,
-        help="仅检查这些 Topic；默认检查全部（除主时间轴和 /tf_static）",
+        help="仅检查这些 Topic；默认使用第一个 bag 的 Topic 列表并应用固定排除项",
     )
     parser.add_argument(
         "--report",
@@ -120,6 +129,12 @@ def main() -> int:
     if args.max_bad < 0:
         print("max-bad 不能为负", file=sys.stderr)
         return 2
+    if args.max_bad != 0:
+        print(
+            "提示：为与 bag_time_alignment_inspector 一致，--max-bad 不再放宽筛选；"
+            "只有 qualified=True 的 bag 才会保留。",
+            file=sys.stderr,
+        )
 
     input_root = args.input.expanduser().resolve()
     if not input_root.is_dir():
@@ -132,19 +147,19 @@ def main() -> int:
         return 1
 
     selected_topics = (
-        None if args.topics is None
+        default_check_topics_from_bag(bags[0]) if args.topics is None
         else sorted({t.strip() for t in args.topics if t.strip()})
     )
     if selected_topics == []:
-        print("请至少指定一个 Topic，或不传 --topics", file=sys.stderr)
+        print("排除指定 Topic 后，没有可检查的目标 Topic。", file=sys.stderr)
         return 2
 
     print(
         f"输入={input_root}\n"
         f"bag数={len(bags)}  阈值={args.threshold_ms:g}ms  "
-        f"整bag坏点总和上限={args.max_bad}  主轴={REFERENCE_TOPIC}\n"
+        f"严格筛选=所有检查 Topic 均合格  主轴={REFERENCE_TOPIC}\n"
         f"忽略={sorted(EXCLUDED_TOPICS)}  "
-        f"Topic过滤={'全部' if selected_topics is None else selected_topics}"
+        f"检查Topic={selected_topics}"
     )
 
     rows: list[dict] = []
@@ -162,7 +177,7 @@ def main() -> int:
             contrib = [
                 f"{t.topic}({t.bad_samples})"
                 for t in result.topics
-                if t.status in JUDGED_STATUSES and t.bad_samples > 0
+                if t.status in FAILED_TOPIC_STATUSES and t.bad_samples > 0
             ]
         mark = "KEEP" if keep else "DROP"
         print(
@@ -216,7 +231,8 @@ def main() -> int:
                 {
                     "input": str(input_root),
                     "threshold_ms": args.threshold_ms,
-                    "max_bad": args.max_bad,
+                    "strict_keep": True,
+                    "max_bad": 0,
                     "selected_topics": selected_topics,
                     "total": len(bags),
                     "kept": len(kept),

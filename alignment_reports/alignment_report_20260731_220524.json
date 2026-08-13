@@ -1,0 +1,481 @@
+{
+  "metadata": {
+    "generated_at": "2026-07-31T22:05:24+08:00",
+    "started_at": "2026-07-31T21:34:51+08:00",
+    "stopped_at": "2026-07-31T22:05:24+08:00",
+    "input_root": "/mnt/data/kuavo/kuavo_5w_sync_bags/20260731_203018",
+    "output_base_root": "/mnt/data/kuavo/kuavo_5w_sync_bags_passed",
+    "output_root": "/mnt/data/kuavo/kuavo_5w_sync_bags_passed/20260731_213451",
+    "reference_topic": "/cam_h/color/image_raw/compressed",
+    "threshold_ms": 40.0,
+    "target_topics": [
+      "/cam_h/color/camera_info",
+      "/cam_h/color/metadata",
+      "/cam_l/color/camera_info",
+      "/cam_l/color/image_raw/compressed",
+      "/cam_l/color/metadata",
+      "/cam_r/color/camera_info",
+      "/cam_r/color/image_raw/compressed",
+      "/cam_r/color/metadata",
+      "/dexhand/command",
+      "/dexhand/state",
+      "/dexhand/touch_state",
+      "/kuavo_arm_traj",
+      "/tf"
+    ],
+    "required_topics": [
+      "/cam_h/color/camera_info",
+      "/cam_h/color/metadata",
+      "/cam_l/color/camera_info",
+      "/cam_l/color/image_raw/compressed",
+      "/cam_r/color/camera_info",
+      "/cam_r/color/image_raw/compressed",
+      "/dexhand/command",
+      "/dexhand/state",
+      "/dexhand/touch_state",
+      "/kuavo_arm_traj",
+      "/tf"
+    ],
+    "excluded_topics": [
+      "/cam_h/depth/camera_info",
+      "/cam_h/depth/image_raw/compressedDepth",
+      "/cam_h/depth/metadata",
+      "/humanoid_wheel/eePoses",
+      "/joint_cmd",
+      "/manus/left/finger_curl",
+      "/manus/right/finger_curl",
+      "/sensors_data_raw",
+      "/tf_static"
+    ],
+    "auto_save_qualified": true,
+    "process_existing": true,
+    "poll_seconds": 3.0,
+    "stable_seconds": 10.0,
+    "report_version": "realtime-1.0"
+  },
+  "summary": {
+    "total_bags": 2,
+    "passed_bags": 0,
+    "failed_bags": 2,
+    "saved_bags": 0,
+    "pass_rate": 0.0,
+    "pass_rate_percent": 0.0,
+    "total_checked_topics": 26,
+    "failed_topic_occurrences": 8
+  },
+  "issue_type_statistics": {
+    "missing_reference": 0,
+    "analysis_error": 0,
+    "missing_topic": 0,
+    "empty_topic": 0,
+    "unusable_topic": 0,
+    "delay_exceeded": 8
+  },
+  "failed_topic_statistics": {
+    "/dexhand/command": {
+      "bag_count": 2,
+      "issue_count": 2,
+      "issue_types": {
+        "delay_exceeded": 2
+      }
+    },
+    "/dexhand/state": {
+      "bag_count": 1,
+      "issue_count": 1,
+      "issue_types": {
+        "delay_exceeded": 1
+      }
+    },
+    "/dexhand/touch_state": {
+      "bag_count": 1,
+      "issue_count": 1,
+      "issue_types": {
+        "delay_exceeded": 1
+      }
+    },
+    "/kuavo_arm_traj": {
+      "bag_count": 2,
+      "issue_count": 2,
+      "issue_types": {
+        "delay_exceeded": 2
+      }
+    },
+    "/tf": {
+      "bag_count": 2,
+      "issue_count": 2,
+      "issue_types": {
+        "delay_exceeded": 2
+      }
+    }
+  },
+  "bags": [
+    {
+      "bag_name": "episode_1_20260731_204646_0.bag",
+      "bag_path": "/mnt/data/kuavo/kuavo_5w_sync_bags/20260731_203018/episode_1_20260731_204646_0.bag",
+      "relative_path": "episode_1_20260731_204646_0.bag",
+      "status": "failed",
+      "threshold_ms": 40.0,
+      "worst_max_delay_ms": 1847.766,
+      "checked_topic_count": 13,
+      "failed_topic_count": 5,
+      "missing_reference": false,
+      "issues": [
+        {
+          "type": "delay_exceeded",
+          "topic": "/dexhand/command",
+          "max_delay_ms": 91.581,
+          "message": "超过阈值"
+        },
+        {
+          "type": "delay_exceeded",
+          "topic": "/dexhand/state",
+          "max_delay_ms": 233.662,
+          "message": "超过阈值"
+        },
+        {
+          "type": "delay_exceeded",
+          "topic": "/dexhand/touch_state",
+          "max_delay_ms": 349.196,
+          "message": "超过阈值"
+        },
+        {
+          "type": "delay_exceeded",
+          "topic": "/kuavo_arm_traj",
+          "max_delay_ms": 1010.826,
+          "message": "超过阈值"
+        },
+        {
+          "type": "delay_exceeded",
+          "topic": "/tf",
+          "max_delay_ms": 1847.766,
+          "message": "超过阈值"
+        }
+      ],
+      "topic_results": [
+        {
+          "topic": "/dexhand/command",
+          "status": "failed",
+          "source_status": "超过阈值",
+          "issue_type": "delay_exceeded",
+          "max_delay_ms": 91.581,
+          "bad_samples": 2,
+          "missing": false,
+          "empty": false,
+          "message": null
+        },
+        {
+          "topic": "/dexhand/state",
+          "status": "failed",
+          "source_status": "超过阈值",
+          "issue_type": "delay_exceeded",
+          "max_delay_ms": 233.662,
+          "bad_samples": 2,
+          "missing": false,
+          "empty": false,
+          "message": null
+        },
+        {
+          "topic": "/dexhand/touch_state",
+          "status": "failed",
+          "source_status": "超过阈值",
+          "issue_type": "delay_exceeded",
+          "max_delay_ms": 349.196,
+          "bad_samples": 4,
+          "missing": false,
+          "empty": false,
+          "message": null
+        },
+        {
+          "topic": "/kuavo_arm_traj",
+          "status": "failed",
+          "source_status": "超过阈值",
+          "issue_type": "delay_exceeded",
+          "max_delay_ms": 1010.826,
+          "bad_samples": 24,
+          "missing": false,
+          "empty": false,
+          "message": null
+        },
+        {
+          "topic": "/tf",
+          "status": "failed",
+          "source_status": "超过阈值",
+          "issue_type": "delay_exceeded",
+          "max_delay_ms": 1847.766,
+          "bad_samples": 191,
+          "missing": false,
+          "empty": false,
+          "message": null
+        },
+        {
+          "topic": "/cam_h/color/camera_info",
+          "status": "passed",
+          "source_status": "合格",
+          "issue_type": null,
+          "max_delay_ms": 0.0,
+          "bad_samples": 0,
+          "missing": false,
+          "empty": false,
+          "message": null
+        },
+        {
+          "topic": "/cam_h/color/metadata",
+          "status": "passed",
+          "source_status": "合格",
+          "issue_type": null,
+          "max_delay_ms": 0.0,
+          "bad_samples": 0,
+          "missing": false,
+          "empty": false,
+          "message": null
+        },
+        {
+          "topic": "/cam_l/color/camera_info",
+          "status": "passed",
+          "source_status": "合格",
+          "issue_type": null,
+          "max_delay_ms": 16.654,
+          "bad_samples": 0,
+          "missing": false,
+          "empty": false,
+          "message": null
+        },
+        {
+          "topic": "/cam_l/color/image_raw/compressed",
+          "status": "passed",
+          "source_status": "合格",
+          "issue_type": null,
+          "max_delay_ms": 16.654,
+          "bad_samples": 0,
+          "missing": false,
+          "empty": false,
+          "message": null
+        },
+        {
+          "topic": "/cam_l/color/metadata",
+          "status": "passed",
+          "source_status": "合格",
+          "issue_type": null,
+          "max_delay_ms": 16.654,
+          "bad_samples": 0,
+          "missing": false,
+          "empty": false,
+          "message": null
+        },
+        {
+          "topic": "/cam_r/color/camera_info",
+          "status": "passed",
+          "source_status": "合格",
+          "issue_type": null,
+          "max_delay_ms": 16.663,
+          "bad_samples": 0,
+          "missing": false,
+          "empty": false,
+          "message": null
+        },
+        {
+          "topic": "/cam_r/color/image_raw/compressed",
+          "status": "passed",
+          "source_status": "合格",
+          "issue_type": null,
+          "max_delay_ms": 16.663,
+          "bad_samples": 0,
+          "missing": false,
+          "empty": false,
+          "message": null
+        },
+        {
+          "topic": "/cam_r/color/metadata",
+          "status": "passed",
+          "source_status": "合格",
+          "issue_type": null,
+          "max_delay_ms": 16.663,
+          "bad_samples": 0,
+          "missing": false,
+          "empty": false,
+          "message": null
+        }
+      ],
+      "saved_to": "",
+      "processed_at": "2026-07-31 21:35:08"
+    },
+    {
+      "bag_name": "episode_2_20260731_205735_0.bag",
+      "bag_path": "/mnt/data/kuavo/kuavo_5w_sync_bags/20260731_203018/episode_2_20260731_205735_0.bag",
+      "relative_path": "episode_2_20260731_205735_0.bag",
+      "status": "failed",
+      "threshold_ms": 40.0,
+      "worst_max_delay_ms": 697.769,
+      "checked_topic_count": 13,
+      "failed_topic_count": 3,
+      "missing_reference": false,
+      "issues": [
+        {
+          "type": "delay_exceeded",
+          "topic": "/dexhand/command",
+          "max_delay_ms": 60.384,
+          "message": "超过阈值"
+        },
+        {
+          "type": "delay_exceeded",
+          "topic": "/kuavo_arm_traj",
+          "max_delay_ms": 54.711,
+          "message": "超过阈值"
+        },
+        {
+          "type": "delay_exceeded",
+          "topic": "/tf",
+          "max_delay_ms": 697.769,
+          "message": "超过阈值"
+        }
+      ],
+      "topic_results": [
+        {
+          "topic": "/dexhand/command",
+          "status": "failed",
+          "source_status": "超过阈值",
+          "issue_type": "delay_exceeded",
+          "max_delay_ms": 60.384,
+          "bad_samples": 1,
+          "missing": false,
+          "empty": false,
+          "message": null
+        },
+        {
+          "topic": "/kuavo_arm_traj",
+          "status": "failed",
+          "source_status": "超过阈值",
+          "issue_type": "delay_exceeded",
+          "max_delay_ms": 54.711,
+          "bad_samples": 1,
+          "missing": false,
+          "empty": false,
+          "message": null
+        },
+        {
+          "topic": "/tf",
+          "status": "failed",
+          "source_status": "超过阈值",
+          "issue_type": "delay_exceeded",
+          "max_delay_ms": 697.769,
+          "bad_samples": 46,
+          "missing": false,
+          "empty": false,
+          "message": null
+        },
+        {
+          "topic": "/cam_h/color/camera_info",
+          "status": "passed",
+          "source_status": "合格",
+          "issue_type": null,
+          "max_delay_ms": 0.0,
+          "bad_samples": 0,
+          "missing": false,
+          "empty": false,
+          "message": null
+        },
+        {
+          "topic": "/cam_h/color/metadata",
+          "status": "passed",
+          "source_status": "合格",
+          "issue_type": null,
+          "max_delay_ms": 0.0,
+          "bad_samples": 0,
+          "missing": false,
+          "empty": false,
+          "message": null
+        },
+        {
+          "topic": "/cam_l/color/camera_info",
+          "status": "passed",
+          "source_status": "合格",
+          "issue_type": null,
+          "max_delay_ms": 13.444,
+          "bad_samples": 0,
+          "missing": false,
+          "empty": false,
+          "message": null
+        },
+        {
+          "topic": "/cam_l/color/image_raw/compressed",
+          "status": "passed",
+          "source_status": "合格",
+          "issue_type": null,
+          "max_delay_ms": 13.444,
+          "bad_samples": 0,
+          "missing": false,
+          "empty": false,
+          "message": null
+        },
+        {
+          "topic": "/cam_l/color/metadata",
+          "status": "passed",
+          "source_status": "合格",
+          "issue_type": null,
+          "max_delay_ms": 13.444,
+          "bad_samples": 0,
+          "missing": false,
+          "empty": false,
+          "message": null
+        },
+        {
+          "topic": "/cam_r/color/camera_info",
+          "status": "passed",
+          "source_status": "合格",
+          "issue_type": null,
+          "max_delay_ms": 13.432,
+          "bad_samples": 0,
+          "missing": false,
+          "empty": false,
+          "message": null
+        },
+        {
+          "topic": "/cam_r/color/image_raw/compressed",
+          "status": "passed",
+          "source_status": "合格",
+          "issue_type": null,
+          "max_delay_ms": 13.432,
+          "bad_samples": 0,
+          "missing": false,
+          "empty": false,
+          "message": null
+        },
+        {
+          "topic": "/cam_r/color/metadata",
+          "status": "passed",
+          "source_status": "合格",
+          "issue_type": null,
+          "max_delay_ms": 13.432,
+          "bad_samples": 0,
+          "missing": false,
+          "empty": false,
+          "message": null
+        },
+        {
+          "topic": "/dexhand/state",
+          "status": "passed",
+          "source_status": "合格",
+          "issue_type": null,
+          "max_delay_ms": 7.517,
+          "bad_samples": 0,
+          "missing": false,
+          "empty": false,
+          "message": null
+        },
+        {
+          "topic": "/dexhand/touch_state",
+          "status": "passed",
+          "source_status": "合格",
+          "issue_type": null,
+          "max_delay_ms": 20.53,
+          "bad_samples": 0,
+          "missing": false,
+          "empty": false,
+          "message": null
+        }
+      ],
+      "saved_to": "",
+      "processed_at": "2026-07-31 21:35:10"
+    }
+  ]
+}
